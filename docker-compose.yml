@@ -1,0 +1,39 @@
+---
+services:
+  nats:
+    image: nats:latest
+    container_name: nats-server
+    ports:
+      - "4222:4222" # Client port
+      - "8222:8222" # Monitoring port
+      - "6222:6222" # Clustering port
+    volumes:
+      - ./nats.conf:/etc/nats/nats.conf:ro
+      - nats_data:/data
+    command: ["-c", "/etc/nats/nats.conf"]
+    networks:
+      - nats_network
+    restart: always
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8222/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Optional: NATS Box for CLI access
+  nats-box:
+    image: natsio/nats-box:latest
+    container_name: nats-box
+    depends_on:
+      - nats
+    networks:
+      - nats_network
+    command: ["tail", "-f", "/dev/null"]
+
+networks:
+  nats_network:
+    driver: bridge
+
+volumes:
+  nats_data:
+    driver: local
